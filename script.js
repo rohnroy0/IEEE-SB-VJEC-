@@ -15,6 +15,74 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.addEventListener('load', hideLoader);
+
+    // Show the latest branch award as a delayed, dismissible spotlight.
+    const awardDialog = document.getElementById('award-celebration');
+    const awardClose = document.getElementById('award-close');
+    const awardLink = document.getElementById('award-achievement-link');
+    if (awardDialog && awardClose) {
+        // Escape the animated hero column so fixed positioning centers against the viewport.
+        body.append(awardDialog);
+        let previousFocus = null;
+        let previousOverflow = '';
+        const awardSeenKey = 'ieeeAwardSpotlightSeen';
+        const hasSeenAward = () => {
+            try { return sessionStorage.getItem(awardSeenKey) === 'true'; }
+            catch { return false; }
+        };
+        const markAwardSeen = () => {
+            try { sessionStorage.setItem(awardSeenKey, 'true'); }
+            catch { /* Keep the spotlight usable when storage is unavailable. */ }
+        };
+
+        const closeAward = () => {
+            if (awardDialog.getAttribute('aria-hidden') === 'true') return;
+            markAwardSeen();
+            awardDialog.classList.remove('award-is-visible');
+            awardDialog.setAttribute('aria-hidden', 'true');
+            body.style.overflow = previousOverflow;
+            if (previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
+        };
+
+        const revealAward = () => {
+            previousFocus = document.activeElement;
+            previousOverflow = body.style.overflow;
+            awardDialog.setAttribute('aria-hidden', 'false');
+            awardDialog.classList.add('award-is-visible');
+            body.style.overflow = 'hidden';
+            if (document.activeElement === body) awardClose.focus({ preventScroll: true });
+        };
+
+        awardClose.addEventListener('click', closeAward);
+        awardLink?.addEventListener('click', markAwardSeen);
+        awardDialog.addEventListener('click', (event) => {
+            if (event.target === awardDialog) closeAward();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (awardDialog.getAttribute('aria-hidden') === 'true') return;
+            if (event.key === 'Escape') {
+                closeAward();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const focusable = [...awardDialog.querySelectorAll('button:not([disabled]), a[href]')];
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+
+        const scheduleAward = () => {
+            if (!hasSeenAward()) window.setTimeout(revealAward, 850);
+        };
+        if (document.readyState === 'complete') scheduleAward();
+        else window.addEventListener('load', scheduleAward, { once: true });
+    }
     
     // Handle Bfcache (Back button)
     window.addEventListener('pageshow', (event) => {
@@ -132,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const href = link.getAttribute('href');
 
         // Only trigger for local .html links that are not fragments
-        if (href && href.endsWith('.html') && !href.startsWith('#')) {
+        if (href && href.endsWith('.html') && !href.startsWith('#') && link.id !== 'award-achievement-link') {
             link.addEventListener('click', (e) => {
                 if (isNavigating) {
                     e.preventDefault();
