@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('load', hideLoader);
 
-    // Show the latest branch award as a delayed, dismissible spotlight.
+    // Present the latest award, then the existing branch award, once per session.
     const awardDialog = document.getElementById('award-celebration');
     const awardClose = document.getElementById('award-close');
     const awardLink = document.getElementById('award-achievement-link');
@@ -25,7 +25,32 @@ document.addEventListener('DOMContentLoaded', () => {
         body.append(awardDialog);
         let previousFocus = null;
         let previousOverflow = '';
-        const awardSeenKey = 'ieeeAwardSpotlightSeen';
+        let achievementIndex = 0;
+        let awardRotation = null;
+        let backgroundElements = [];
+        const awardPoster = document.getElementById('award-poster');
+        const awardTitle = document.getElementById('award-caption-title');
+        const awardDetail = document.getElementById('award-caption-detail');
+        const awardKicker = document.getElementById('award-caption-kicker');
+        const awardSeenKey = 'ieeeAwardSpotlightSeen-darrel-chong-2026-auto';
+        const renderAward = () => {
+            const isBronze = achievementIndex === 0;
+            awardPoster.setAttribute('href', isBronze
+                ? 'assets/achievements/darrel-chong-bronze-2026.jpg'
+                : 'assets/achievements/ieee-outstanding-student-branch-award-2026.png');
+            awardTitle.textContent = isBronze
+                ? 'DARREL CHONG STUDENT ACTIVITY AWARD'
+                : 'OUTSTANDING STUDENT BRANCH AWARD';
+            awardDetail.textContent = isBronze ? 'BRONZE WINNER - 2026' : 'IEEE INDIA COUNCIL - 2026';
+            awardKicker.textContent = isBronze
+                ? 'CELEBRATING INNOVATION & IMPACT'
+                : 'A PROUD MILESTONE FOR OUR BRANCH';
+            awardDialog.setAttribute('aria-label', isBronze
+                ? '2026 Darrel Chong Student Activity Award — Bronze Winner'
+                : 'IEEE India Council Outstanding Student Branch Award 2026');
+            awardClose.setAttribute('aria-label', 'Close achievement announcements');
+            awardLink.href = isBronze ? 'achievements.html#darrel-chong-2026' : 'achievements.html#outstanding-branch-2026';
+        };
         const hasSeenAward = () => {
             try { return sessionStorage.getItem(awardSeenKey) === 'true'; }
             catch { return false; }
@@ -38,19 +63,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const closeAward = () => {
             if (awardDialog.getAttribute('aria-hidden') === 'true') return;
             markAwardSeen();
+            window.clearInterval(awardRotation);
             awardDialog.classList.remove('award-is-visible');
             awardDialog.setAttribute('aria-hidden', 'true');
             body.style.overflow = previousOverflow;
+            backgroundElements.forEach(([element, wasInert]) => { element.inert = wasInert; });
             if (previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
         };
 
         const revealAward = () => {
             previousFocus = document.activeElement;
             previousOverflow = body.style.overflow;
+            renderAward();
+            backgroundElements = [...body.children]
+                .filter(element => element !== awardDialog && !['SCRIPT', 'STYLE'].includes(element.tagName))
+                .map(element => [element, element.inert]);
+            backgroundElements.forEach(([element]) => { element.inert = true; });
             awardDialog.setAttribute('aria-hidden', 'false');
             awardDialog.classList.add('award-is-visible');
             body.style.overflow = 'hidden';
-            if (document.activeElement === body) awardClose.focus({ preventScroll: true });
+            awardClose.focus({ preventScroll: true });
+            awardRotation = window.setInterval(() => {
+                if (document.hidden) return;
+                achievementIndex = (achievementIndex + 1) % 2;
+                renderAward();
+            }, 7000);
         };
 
         awardClose.addEventListener('click', closeAward);
@@ -65,7 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (event.key !== 'Tab') return;
-            const focusable = [...awardDialog.querySelectorAll('button:not([disabled]), a[href]')];
+            const focusable = [...awardDialog.querySelectorAll('button:not([disabled]), a[href]')]
+                .filter(element => element.getClientRects().length > 0);
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
             if (event.shiftKey && document.activeElement === first) {

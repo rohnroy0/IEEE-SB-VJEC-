@@ -1428,6 +1428,29 @@ h4 {
     .award-celebration, .award-celebration .award-feature-card, .award-close { transition: none; }
 }
 
+/* Keep both announcements and their controls reachable on short screens. */
+.award-celebration { z-index: 6000; }
+.award-celebration .award-feature-card {
+    width: min(680px, 92vw, calc((100svh - 36px) * .985765));
+    max-height: none;
+    overflow: visible;
+    aspect-ratio: 554 / 562;
+}
+.award-celebration .award-card-link {
+    position: absolute;
+    left: 25.45%;
+    top: 71.35%;
+    width: 41.88%;
+    height: 8.72%;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: clamp(.65rem, 1.2vw, .9rem);
+}
+.award-celebration.award-is-visible .award-feature-card { transform: none; }
+.award-celebration [hidden] { display: none !important; }
+.award-celebration .award-close { top: 12px; right: 12px; }
+#darrel-chong-2026, #outstanding-branch-2026 { scroll-margin-top: 110px; }
+
 .stats-cards-container {
     display: flex;
     flex-direction: column;
